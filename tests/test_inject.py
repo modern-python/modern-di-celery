@@ -10,7 +10,7 @@ from tests.dependencies import Dependencies, DependentCreator, SimpleCreator
 
 
 def test_inject_resolves_app_and_request(app: Celery) -> None:
-    @app.task
+    @app.task(shared=False)
     @inject
     def sample(
         x: int,
@@ -29,7 +29,7 @@ def test_inject_resolves_app_and_request(app: Celery) -> None:
 
 
 def test_inject_resolves_with_di_param_declared_first(app: Celery) -> None:
-    @app.task
+    @app.task(shared=False)
     @inject
     def sample(
         app_instance: typing.Annotated[SimpleCreator, FromDI(SimpleCreator)],
@@ -55,7 +55,7 @@ def test_a_fromdi_parameter_is_absent_from_the_signature_celery_binds_against(ap
     dispatched, and dies on a worker.
     """
 
-    @app.task
+    @app.task(shared=False)
     @inject
     def sample(x: int, app_instance: typing.Annotated[SimpleCreator, FromDI(SimpleCreator)]) -> str:
         return f"{x}:{app_instance.dep1}"
@@ -67,7 +67,7 @@ def test_a_fromdi_parameter_is_absent_from_the_signature_celery_binds_against(ap
 
 
 def test_inject_is_noop_without_fromdi(app: Celery) -> None:
-    @app.task
+    @app.task(shared=False)
     @inject
     def sample(x: int) -> int:
         return x * 2
@@ -93,7 +93,7 @@ def test_child_closed_on_task_error() -> None:
     boom_container = setup_di(app, Container(groups=[Boom]))
     boom_container.open()
 
-    @app.task
+    @app.task(shared=False)
     @inject
     def sample(_res: typing.Annotated[SimpleCreator, FromDI(Boom.resource)]) -> None:
         msg = "boom"
@@ -131,7 +131,7 @@ def test_inject_without_setup_di_raises_a_clear_runtime_error() -> None:
     app.conf.task_always_eager = True
     app.conf.task_store_eager_result = True
 
-    @app.task
+    @app.task(shared=False)
     @inject
     def sample(_svc: typing.Annotated[SimpleCreator, FromDI(SimpleCreator)]) -> None:
         pass  # pragma: no cover - never runs; inject raises before the call without setup_di
@@ -159,7 +159,11 @@ def test_a_task_resolves_from_its_own_app_when_another_app_is_current(wiring: st
     def read_name(name: typing.Annotated[SimpleCreator, FromDI(Names.name)]) -> str:
         return name.dep1
 
-    task = owner.task(inject(read_name)) if wiring == "inject" else owner.task(base=DITask)(read_name)
+    task = (
+        owner.task(inject(read_name), shared=False)
+        if wiring == "inject"
+        else owner.task(base=DITask, shared=False)(read_name)
+    )
 
     assert task.delay().get() == "owner"
     assert task() == "owner"
