@@ -7,7 +7,7 @@ from tests.dependencies import SimpleCreator
 
 
 def test_ditask_resolves_without_inject(app: Celery) -> None:
-    @app.task(base=DITask)
+    @app.task(base=DITask, shared=False)
     def sample(y: int, app_instance: typing.Annotated[SimpleCreator, FromDI(SimpleCreator)]) -> dict[str, typing.Any]:
         return {"y": y, "dep1": app_instance.dep1}
 
@@ -15,7 +15,7 @@ def test_ditask_resolves_without_inject(app: Celery) -> None:
 
 
 def test_ditask_skips_already_injected(app: Celery) -> None:
-    @app.task(base=DITask)
+    @app.task(base=DITask, shared=False)
     @inject
     def sample(y: int, app_instance: typing.Annotated[SimpleCreator, FromDI(SimpleCreator)]) -> dict[str, typing.Any]:
         return {"y": y, "dep1": app_instance.dep1}

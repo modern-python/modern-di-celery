@@ -53,7 +53,7 @@ def test_worker_init_opens_container_for_non_forking_pools() -> None:
     signals.worker_init.send(sender=None)  # no worker_process_init: simulates gevent/eventlet/threads
     assert container.closed is False
 
-    @non_forking_app.task
+    @non_forking_app.task(shared=False)
     @inject
     def sample(
         app_instance: typing.Annotated[SimpleCreator, FromDI(SimpleCreator)],
@@ -136,7 +136,7 @@ def _unmanaged_app(main: str, container: Container) -> Celery:
     app.conf.task_store_eager_result = True
     modern_di_celery.setup_di(app, container, manage_lifespan=False)
 
-    @app.task(name="uses_both_scopes")
+    @app.task(name="uses_both_scopes", shared=False)
     @inject
     def uses_both_scopes(
         app_resource: typing.Annotated[_AppResource, FromDI(_AppResource)],
